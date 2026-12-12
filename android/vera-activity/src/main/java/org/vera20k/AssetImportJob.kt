@@ -21,7 +21,7 @@ import java.util.zip.ZipInputStream
  *
  * The copy lands in a staging directory, so a failed or cancelled import leaves
  * the previously working installation alone: only the atomic replacement of
- * `config.toml` at the end makes the new folder visible to the engine.
+ * `VERA.INI` at the end makes the new folder visible to the engine.
  */
 internal class AssetImportJob private constructor() : AutoCloseable {
     @Volatile
@@ -47,7 +47,7 @@ internal class AssetImportJob private constructor() : AutoCloseable {
 
     fun interface Config {
         @Throws(IOException::class)
-        fun forDirectory(directory: File): String
+        fun publish(directory: File)
     }
 
     /** Takes the bytes each write added, for the card's progress line. */
@@ -80,7 +80,7 @@ internal class AssetImportJob private constructor() : AutoCloseable {
 
     /**
      * Copies into a new staging folder, renames it into an installation and
-     * only then points config.toml at it. Returns the installed game folder.
+     * only then points VERA.INI at it. Returns the installed game folder.
      */
     @Throws(IOException::class)
     fun run(filesDirectory: File, copy: Copy, config: Config): File {
@@ -95,7 +95,7 @@ internal class AssetImportJob private constructor() : AutoCloseable {
             if (!game.startsWith(staging)) throw IOException("the copy named a folder outside the import")
             return synchronized(this) {
                 checkCancelled()
-                // Renamed before config.toml can name it: a folder that still
+                // Renamed before VERA.INI can name it: a folder that still
                 // has the staging name is never an installation, so the next
                 // import may remove it after a kill ([removeAbandoned]).
                 val installed = staging.resolveSibling(
@@ -104,23 +104,10 @@ internal class AssetImportJob private constructor() : AutoCloseable {
                 Files.move(staging, installed, StandardCopyOption.ATOMIC_MOVE)
                 current = installed
                 val installedGame = installed.resolve(staging.relativize(game)).toFile()
-                val contents = config.forDirectory(installedGame)
-                val temporary = Files.createTempFile(filesDirectory.toPath(), ".config-", ".tmp")
-                try {
-                    FileOutputStream(temporary.toFile()).use { output ->
-                        output.write(contents.toByteArray(StandardCharsets.UTF_8))
-                        output.fd.sync()
-                    }
-                    Files.move(
-                        temporary,
-                        File(filesDirectory, "config.toml").toPath(),
-                        StandardCopyOption.ATOMIC_MOVE,
-                        StandardCopyOption.REPLACE_EXISTING,
-                    )
-                    published = true
-                } finally {
-                    Files.deleteIfExists(temporary)
-                }
+                // The engine owns profile location, native encodings and the
+                // atomic write. A failure leaves the old selection in place.
+                config.publish(installedGame)
+                published = true
                 installedGame
             }
         } finally {
@@ -222,7 +209,7 @@ internal class AssetImportJob private constructor() : AutoCloseable {
         /** A folder an import is still filling. */
         private const val STAGING_PREFIX = "ra2-staging-"
 
-        /** A published installation; config.toml names one of these. */
+        /** A published installation; VERA.INI names one of these. */
         private const val INSTALLED_PREFIX = "ra2-import-"
 
         /**

@@ -8,7 +8,7 @@ import java.io.IOException
  * (`docs/en/android.md`, "Launching a match from a launcher").
  *
  * The launcher prepares a run directory the way the desktop launcher does
- * (`spawn.ini`, the scenario file, `config.toml`) and starts [VeraActivity]
+ * (`spawn.ini`, the scenario file, `VERA.INI`) and starts [VeraActivity]
  * with [ACTION_SPAWN] and the directory in [EXTRA_RUN_DIR]. The engine runs
  * the desktop `-SPAWN` launch in it, and the activity answers with
  * [EXTRA_EXIT_CODE] when the match ends.
