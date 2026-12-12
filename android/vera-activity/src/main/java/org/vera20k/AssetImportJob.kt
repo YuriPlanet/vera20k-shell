@@ -47,7 +47,7 @@ internal class AssetImportJob private constructor() : AutoCloseable {
 
     fun interface Config {
         @Throws(IOException::class)
-        fun forDirectory(directory: File): ByteArray
+        fun publish(directory: File)
     }
 
     /** Takes the bytes each write added, for the card's progress line. */
@@ -104,23 +104,10 @@ internal class AssetImportJob private constructor() : AutoCloseable {
                 Files.move(staging, installed, StandardCopyOption.ATOMIC_MOVE)
                 current = installed
                 val installedGame = installed.resolve(staging.relativize(game)).toFile()
-                val contents = config.forDirectory(installedGame)
-                val temporary = Files.createTempFile(filesDirectory.toPath(), ".config-", ".tmp")
-                try {
-                    FileOutputStream(temporary.toFile()).use { output ->
-                        output.write(contents)
-                        output.fd.sync()
-                    }
-                    Files.move(
-                        temporary,
-                        File(filesDirectory, "VERA.INI").toPath(),
-                        StandardCopyOption.ATOMIC_MOVE,
-                        StandardCopyOption.REPLACE_EXISTING,
-                    )
-                    published = true
-                } finally {
-                    Files.deleteIfExists(temporary)
-                }
+                // The engine owns profile location, native encodings and the
+                // atomic write. A failure leaves the old selection in place.
+                config.publish(installedGame)
+                published = true
                 installedGame
             }
         } finally {

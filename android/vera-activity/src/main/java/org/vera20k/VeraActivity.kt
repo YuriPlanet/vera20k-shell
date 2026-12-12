@@ -1160,7 +1160,7 @@ class VeraActivity : GameActivity() {
     private external fun nativeImportProgress(copiedBytes: Long)
 
     /** Uses the engine's config editor, retaining the player's other settings. */
-    private external fun nativeProfileForImport(directory: String): ByteArray
+    private external fun nativeSelectImportedGame(directory: String)
 
     fun cancelImport(): Boolean = AssetImportJob.cancelActive()
 
@@ -1384,7 +1384,7 @@ class VeraActivity : GameActivity() {
                 copiedBytes = 0
                 reportedBytes = 0
                 val source = Uri.parse(picked)
-                val config = AssetImportJob.Config { game -> nativeProfileForImport(game.absolutePath) }
+                val config = AssetImportJob.Config { game -> nativeSelectImportedGame(game.absolutePath) }
                 val target = if (DocumentsContract.isTreeUri(source)) {
                     // Refuse a folder that is not a retail installation before
                     // copying: an empty folder would otherwise be accepted, the

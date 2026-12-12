@@ -38,14 +38,21 @@ public class AssetImportJobTest {
         }
     }
 
-    @Test public void publishesTheNativeProfileWithoutReencodingPlayerNames() throws Exception {
+    @Test public void failedProfileWriteRemovesTheNewCopyAndKeepsTheOldSelection() throws Exception {
         File files = temporary.newFolder("profile");
+        Path profile = files.toPath().resolve("VERA.INI");
         byte[] raw = "[MultiPlayer]\nHandle=José\n".getBytes(StandardCharsets.ISO_8859_1);
+        Files.write(profile, raw);
+        File[] staged = new File[1];
         try (AssetImportJob job = begin()) {
-            job.run(files, directory -> directory, directory -> raw);
+            assertThrows(IOException.class, () -> job.run(files, directory -> directory, directory -> {
+                staged[0] = directory;
+                assertTrue(directory.isDirectory());
+                throw new IOException("read-only profile");
+            }));
         }
-        assertArrayEquals(raw, Files.readAllBytes(files.toPath().resolve("VERA.INI")));
-        assertFalse(files.toPath().resolve("config.toml").toFile().exists());
+        assertFalse(staged[0].exists());
+        assertArrayEquals(raw, Files.readAllBytes(profile));
     }
 
     @Test public void failedCopyLeavesTheOldInstallAndRetryHasNoStaleRules() throws Exception {
@@ -75,7 +82,7 @@ public class AssetImportJobTest {
                 return directory;
             }, directory -> {
                 assertEquals("old config", read(config));
-                return "new config".getBytes(StandardCharsets.UTF_8);
+                write(config, "new config");
             });
             assertNotEquals(failedDirectory[0], installed);
             assertFalse(AssetImportJob.child(installed, "RULESMD.INI").exists());
@@ -136,7 +143,7 @@ public class AssetImportJobTest {
             installed = job.run(files, directory -> {
                 write(AssetImportJob.child(directory, "ra2md.mix").toPath(), "assets");
                 return directory;
-            }, directory -> "new config".getBytes(StandardCharsets.UTF_8));
+            }, directory -> write(files.toPath().resolve("VERA.INI"), "new config"));
         }
         try (AssetImportJob job = begin()) {
             job.removeAbandoned(files);
@@ -203,7 +210,7 @@ public class AssetImportJobTest {
                 File installed = job.run(files,
                         directory -> job.unzip(new ByteArrayInputStream(archive), directory,
                                 bytes -> copied[0] += bytes),
-                        directory -> ("[Paths]\nGameDir=" + directory.getName()).getBytes(StandardCharsets.UTF_8));
+                        directory -> write(config, "[Paths]\nGameDir=" + directory.getName()));
                 assertTrue(installed.toPath().startsWith(files.toPath()));
                 assertTrue(installed.toString(), installed.toPath().endsWith(above + "Yuri's Revenge"));
                 assertEquals("expansion", read(installed.toPath().resolve("RA2MD.MIX")));
