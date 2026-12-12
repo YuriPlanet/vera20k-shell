@@ -19,7 +19,7 @@ object VeraHeadless {
      * @param args the desktop command line without the program name, e.g.
      *   `["--probe", "--ra2-dir", "/x", "--map", "/y"]`, `["--version"]`,
      *   `["--generate-map", "--code", "VR1-..", "--output", "/z.map"]`.
-     * @param workDir the absolute directory whose config.toml and VERA.INI the
+     * @param workDir the absolute directory whose VERA.INI the
      *   command reads. Pass the same directory (the app's files directory) on
      *   every call.
      * @throws RuntimeException with the text the desktop command prints on

@@ -498,7 +498,7 @@ class VeraActivity : GameActivity() {
      *
      * A shortcut starts this activity with [EXTRA_ENTRY]; the engine turns the
      * value into a launch choice (`entry::run_with_loop_and_entry`) and keeps the
-     * player's `config.toml` untouched. The extra is removed so a later launch
+     * player's `VERA.INI` untouched. The extra is removed so a later launch
      * from the same task does not repeat it.
      */
     fun takeLaunchEntry(): String {
@@ -1160,7 +1160,7 @@ class VeraActivity : GameActivity() {
     private external fun nativeImportProgress(copiedBytes: Long)
 
     /** Uses the engine's config editor, retaining the player's other settings. */
-    private external fun nativeConfigForImport(directory: String): String
+    private external fun nativeProfileForImport(directory: String): ByteArray
 
     fun cancelImport(): Boolean = AssetImportJob.cancelActive()
 
@@ -1354,7 +1354,7 @@ class VeraActivity : GameActivity() {
     private external fun nativeOnLanNetworkChanged()
     /**
      * Copies the chosen tree, or unpacks the chosen ZIP, into the app's own
-     * folder and points config.toml at the copy.
+     * folder and points VERA.INI at the copy.
      *
      * The copy lives here rather than in Rust because a Storage Access Framework
      * document is only readable through [android.content.ContentResolver]: its
@@ -1384,7 +1384,7 @@ class VeraActivity : GameActivity() {
                 copiedBytes = 0
                 reportedBytes = 0
                 val source = Uri.parse(picked)
-                val config = AssetImportJob.Config { game -> nativeConfigForImport(game.absolutePath) }
+                val config = AssetImportJob.Config { game -> nativeProfileForImport(game.absolutePath) }
                 val target = if (DocumentsContract.isTreeUri(source)) {
                     // Refuse a folder that is not a retail installation before
                     // copying: an empty folder would otherwise be accepted, the

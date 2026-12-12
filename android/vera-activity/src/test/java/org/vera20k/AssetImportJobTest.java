@@ -20,9 +20,9 @@ public class AssetImportJobTest {
 
     @Test public void rejectsTraversalAndSymlinksOutsideTheImportFolder() throws Exception {
         File directory = temporary.newFolder("import");
-        Path outside = temporary.newFile("config.toml").toPath();
-        assertThrows(IOException.class, () -> AssetImportJob.child(directory, "../config.toml"));
-        assertThrows(IOException.class, () -> AssetImportJob.child(directory, "..\\config.toml"));
+        Path outside = temporary.newFile("VERA.INI").toPath();
+        assertThrows(IOException.class, () -> AssetImportJob.child(directory, "../VERA.INI"));
+        assertThrows(IOException.class, () -> AssetImportJob.child(directory, "..\\VERA.INI"));
         assertEquals(new File(directory, "ra2md.mix").getCanonicalFile(),
                 AssetImportJob.child(directory, "ra2md.mix"));
         boolean symlinkCreated;
@@ -38,11 +38,21 @@ public class AssetImportJobTest {
         }
     }
 
+    @Test public void publishesTheNativeProfileWithoutReencodingPlayerNames() throws Exception {
+        File files = temporary.newFolder("profile");
+        byte[] raw = "[MultiPlayer]\nHandle=José\n".getBytes(StandardCharsets.ISO_8859_1);
+        try (AssetImportJob job = begin()) {
+            job.run(files, directory -> directory, directory -> raw);
+        }
+        assertArrayEquals(raw, Files.readAllBytes(files.toPath().resolve("VERA.INI")));
+        assertFalse(files.toPath().resolve("config.toml").toFile().exists());
+    }
+
     @Test public void failedCopyLeavesTheOldInstallAndRetryHasNoStaleRules() throws Exception {
         File files = temporary.newFolder("files");
         Path oldRules = Files.createDirectory(files.toPath().resolve("old")).resolve("RULESMD.INI");
         write(oldRules, "old rules");
-        Path config = files.toPath().resolve("config.toml");
+        Path config = files.toPath().resolve("VERA.INI");
         write(config, "old config");
         File[] failedDirectory = new File[1];
         try (AssetImportJob job = begin()) {
@@ -65,7 +75,7 @@ public class AssetImportJobTest {
                 return directory;
             }, directory -> {
                 assertEquals("old config", read(config));
-                return "new config";
+                return "new config".getBytes(StandardCharsets.UTF_8);
             });
             assertNotEquals(failedDirectory[0], installed);
             assertFalse(AssetImportJob.child(installed, "RULESMD.INI").exists());
@@ -77,7 +87,7 @@ public class AssetImportJobTest {
 
     @Test public void cancellationKeepsAdmissionUntilCleanupAndCloseWithoutPublishing() throws Exception {
         File files = temporary.newFolder("files");
-        Path config = files.toPath().resolve("config.toml");
+        Path config = files.toPath().resolve("VERA.INI");
         write(config, "old config");
         File[] cancelledDirectory = new File[1];
         int[] stopped = new int[1];
@@ -126,7 +136,7 @@ public class AssetImportJobTest {
             installed = job.run(files, directory -> {
                 write(AssetImportJob.child(directory, "ra2md.mix").toPath(), "assets");
                 return directory;
-            }, directory -> "new config");
+            }, directory -> "new config".getBytes(StandardCharsets.UTF_8));
         }
         try (AssetImportJob job = begin()) {
             job.removeAbandoned(files);
@@ -136,9 +146,9 @@ public class AssetImportJobTest {
 
     @Test public void zipEntriesOutsideTheImportFolderRefuseTheZip() throws Exception {
         File files = temporary.newFolder("files");
-        Path config = files.toPath().resolve("config.toml");
+        Path config = files.toPath().resolve("VERA.INI");
         write(config, "old config");
-        for (String escape : new String[] {"../config.toml", "/config.toml"}) {
+        for (String escape : new String[] {"../VERA.INI", "/VERA.INI"}) {
             byte[] archive = zip("ra2md.mix", "assets", "ra2.mix", "assets", escape, "taken over");
             File[] staging = new File[1];
             try (AssetImportJob job = begin()) {
@@ -157,7 +167,7 @@ public class AssetImportJobTest {
 
     @Test public void zipWithoutTheArchivesIsRefusedBeforePublishing() throws Exception {
         File files = temporary.newFolder("files");
-        Path config = files.toPath().resolve("config.toml");
+        Path config = files.toPath().resolve("VERA.INI");
         write(config, "old config");
         byte[] archive = zip("RA2/ra2md.mix", "assets", "RA2/rulesmd.ini", "rules");
         File[] staging = new File[1];
@@ -176,7 +186,7 @@ public class AssetImportJobTest {
 
     @Test public void zipWithOneTopFolderPublishesThatFolder() throws Exception {
         File files = temporary.newFolder("files");
-        Path config = files.toPath().resolve("config.toml");
+        Path config = files.toPath().resolve("VERA.INI");
         // A zipped folder, as macOS writes it: its own top folder, a
         // `__MACOSX` folder beside it and archive names in any case. Zipping
         // the folder above it as well still finds the game.
@@ -193,12 +203,12 @@ public class AssetImportJobTest {
                 File installed = job.run(files,
                         directory -> job.unzip(new ByteArrayInputStream(archive), directory,
                                 bytes -> copied[0] += bytes),
-                        directory -> "ra2_dir = " + directory.getName());
+                        directory -> ("[Paths]\nGameDir=" + directory.getName()).getBytes(StandardCharsets.UTF_8));
                 assertTrue(installed.toPath().startsWith(files.toPath()));
                 assertTrue(installed.toString(), installed.toPath().endsWith(above + "Yuri's Revenge"));
                 assertEquals("expansion", read(installed.toPath().resolve("RA2MD.MIX")));
                 assertEquals("map", read(installed.toPath().resolve("Maps/tour.map")));
-                assertEquals("ra2_dir = Yuri's Revenge", read(config));
+                assertEquals("[Paths]\nGameDir=Yuri's Revenge", read(config));
             }
             assertEquals("expansion".length() + "base".length() + "map".length() + "fork".length(),
                     copied[0]);
