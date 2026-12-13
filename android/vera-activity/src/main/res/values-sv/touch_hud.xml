@@ -49,4 +49,6 @@
     <string name="hud_send">Skicka</string>
     <string name="hud_camera">Panorera kamera</string>
     <string name="hud_money">$%1$,d</string>
+    <string name="hud_quantity">Bygg %1$d</string>
+    <string name="hud_endless">Slå på eller av kontinuerlig produktion</string>
 </resources>

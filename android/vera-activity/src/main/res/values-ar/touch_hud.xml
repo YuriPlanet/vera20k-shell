@@ -49,4 +49,6 @@
     <string name="hud_send">إرسال</string>
     <string name="hud_camera">تحريك الكاميرا</string>
     <string name="hud_money">$%1$,d</string>
+    <string name="hud_quantity">إنتاج %1$d</string>
+    <string name="hud_endless">تشغيل الإنتاج المستمر أو إيقافه</string>
 </resources>

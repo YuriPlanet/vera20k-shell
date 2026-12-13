@@ -49,4 +49,6 @@
     <string name="hud_send">Gửi</string>
     <string name="hud_camera">Di chuyển camera</string>
     <string name="hud_money">$%1$,d</string>
+    <string name="hud_quantity">Sản xuất %1$d</string>
+    <string name="hud_endless">Bật hoặc tắt sản xuất liên tục</string>
 </resources>
