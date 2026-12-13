@@ -1,8 +1,10 @@
 # Android shell
 
-The stand-alone VERA20K APK (`org.vera20k`). The engine's
+The stand-alone VERA20K APK and Google Play bundle (`org.vera20k`). The engine's
 [Android notes](https://github.com/YuriPlanet/vera20k/blob/main/docs/en/android.md)
 describe how the port works; this file covers building and releasing the app.
+See [Google Play preparation](play/README.md) for the unsigned bundle,
+store listing drafts, signing decisions and device checks.
 
 ## Layout
 
@@ -104,7 +106,9 @@ With a debug build on a device and `adb` on `PATH`:
 
 ## Launcher icons
 
-`python android/tools/make_launcher_icons.py` (Pillow) renders both launcher
-icons from the engine's `.github/release/icon.png` and
-`src/app/title_bar_logo@2x.png` into `vera-activity/src/main/res`. See
+`python android/tools/make_launcher_icons.py` (Pillow) renders the shared VERA
+icon from the engine's `src/app/title_bar_logo@2x.png` into `vera-activity/src/main/res`.
+The optional retail PNGs from `.github/release/icon.png` go into `src/direct/res`
+for debug and direct release APKs only. Play uses the same launcher entries
+with the VERA emblem on radar or crimson backgrounds. See
 [LEGAL.md](../LEGAL.md) for what may be done with them.

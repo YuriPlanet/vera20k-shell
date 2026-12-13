@@ -73,7 +73,13 @@ android {
             // The shipping Cargo command strips native symbols separately.
             isMinifyEnabled = false
         }
+        create("play") {
+            initWith(getByName("release"))
+        }
     }
+
+    // Both distributions carry the same licenses and source revisions.
+    sourceSets.getByName("play").assets.srcDir("src/release/assets")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
