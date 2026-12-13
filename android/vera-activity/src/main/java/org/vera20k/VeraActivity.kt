@@ -715,18 +715,70 @@ class VeraActivity : GameActivity() {
         touchHudForeground = false
         touchHud?.setForeground(false)
         externalHud?.setForeground(false)
+        penContacts.reset()
         stylusInput.pause()
         gestureHandler.removeCallbacks(gesturePoll)
         super.onPause()
     }
 
-    override fun dispatchTouchEvent(event: MotionEvent?): Boolean {
-        if (event != null && stylusInput.isHardwarePointer(event)) {
-            if (touchHud?.ownsHardwarePress(event) == true || externalHud?.ownsHardwarePress(event) == true) return super.dispatchTouchEvent(event)
-            stylusInput.forward(event)
-            return true
+    private val penContacts = PenContacts()
+    private val penProperties = arrayOf(MotionEvent.PointerProperties())
+    private val penCoords = arrayOf(MotionEvent.PointerCoords())
+    private var penDownTime = 0L
+
+    private fun dispatchHardware(event: MotionEvent): Boolean {
+        if (touchHud?.ownsHardwarePress(event) == true || externalHud?.ownsHardwarePress(event) == true) {
+            return super.dispatchTouchEvent(event)
         }
-        return super.dispatchTouchEvent(event)
+        stylusInput.forward(event)
+        return true
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent?): Boolean {
+        if (event == null) return super.dispatchTouchEvent(event)
+        val index = event.actionIndex
+        val tool = event.getToolType(index)
+        if (PenContacts.mouseOrPad(event.source, tool)) return dispatchHardware(event)
+        val id = event.getPointerId(index)
+        val cancelled = event.flags and MotionEvent.FLAG_CANCELED != 0
+        when (val route = penContacts.route(event.actionMasked, id, tool, cancelled)) {
+            PenContacts.Route.TOUCH -> return super.dispatchTouchEvent(event)
+            PenContacts.Route.IGNORE -> return true
+            PenContacts.Route.CANCEL_TOUCH, PenContacts.Route.TAKE_OVER -> {
+                // Finish the old stream before forwarding any pen coordinates.
+                val cancel = MotionEvent.obtain(event)
+                try {
+                    cancel.action = MotionEvent.ACTION_CANCEL
+                    super.dispatchTouchEvent(cancel)
+                } finally {
+                    cancel.recycle()
+                }
+                if (route == PenContacts.Route.CANCEL_TOUCH) return true
+            }
+            PenContacts.Route.PEN -> Unit
+        }
+        val pen = event.findPointerIndex(penContacts.penId)
+        if (pen < 0) return true
+        val action = penContacts.penAction(event.actionMasked, id, cancelled)
+        if (action < 0) return true
+        if (action == MotionEvent.ACTION_DOWN) penDownTime = event.eventTime
+        if (event.pointerCount == 1 && event.action == action && event.downTime == penDownTime) {
+            return dispatchHardware(event)
+        }
+        // Both the HUD and the native bridge read pointer zero. Project a
+        // mixed event onto the pen, including its axes and down/up edges.
+        event.getPointerProperties(pen, penProperties[0])
+        event.getPointerCoords(pen, penCoords[0])
+        val sample = MotionEvent.obtain(
+            penDownTime, event.eventTime, action, 1, penProperties, penCoords,
+            event.metaState, event.buttonState, event.xPrecision, event.yPrecision,
+            event.deviceId, event.edgeFlags, event.source, event.flags,
+        )
+        return try {
+            dispatchHardware(sample)
+        } finally {
+            sample.recycle()
+        }
     }
 
     private var touchHudForeground = false

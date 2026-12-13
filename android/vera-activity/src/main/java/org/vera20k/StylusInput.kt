@@ -45,14 +45,8 @@ class StylusInput(
 
     /** Whether the event came from a hardware mouse, touchpad or stylus. */
     fun isHardwarePointer(event: MotionEvent): Boolean {
-        val source = event.source
         val tool = event.getToolType(0)
-        val mouse = source and InputDevice.SOURCE_MOUSE == InputDevice.SOURCE_MOUSE
-        val touchpad = source and InputDevice.SOURCE_TOUCHPAD == InputDevice.SOURCE_TOUCHPAD
-        val stylus = source and InputDevice.SOURCE_STYLUS == InputDevice.SOURCE_STYLUS ||
-            tool == MotionEvent.TOOL_TYPE_STYLUS ||
-            tool == MotionEvent.TOOL_TYPE_ERASER
-        return mouse || touchpad || stylus || tool == MotionEvent.TOOL_TYPE_MOUSE
+        return PenContacts.mouseOrPad(event.source, tool) || PenContacts.isPen(tool)
     }
 
     /**
