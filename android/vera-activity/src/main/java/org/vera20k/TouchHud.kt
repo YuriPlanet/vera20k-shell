@@ -622,6 +622,9 @@ internal class TouchHud(
             camera.release()
             return
         }
+        val stick = state.optBoolean("cameraStick", true)
+        if (!stick) camera.release()
+        camera.show(stick)
         val power = state.optJSONObject("power")
         val credits = state.optInt("credits")
         moneyValue.text = java.text.NumberFormat.getIntegerInstance(
