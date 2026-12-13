@@ -49,4 +49,6 @@
     <string name="hud_send">Отправить</string>
     <string name="hud_camera">Переместить камеру</string>
     <string name="hud_money">$%1$,d</string>
+    <string name="hud_quantity">Произвести %1$d</string>
+    <string name="hud_endless">Включить или выключить непрерывное производство</string>
 </resources>

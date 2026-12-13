@@ -49,4 +49,6 @@
     <string name="hud_send">Gönder</string>
     <string name="hud_camera">Kamerayı kaydır</string>
     <string name="hud_money">$%1$,d</string>
+    <string name="hud_quantity">%1$d adet üret</string>
+    <string name="hud_endless">Sürekli üretimi aç veya kapat</string>
 </resources>

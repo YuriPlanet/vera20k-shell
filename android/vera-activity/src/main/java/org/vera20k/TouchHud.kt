@@ -149,12 +149,15 @@ internal class TouchHud(
         addView(powers, LinearLayout.LayoutParams(dp(44), dp(44)))
     }
     private val tabs = row()
+    private var quantity = BuildQuantity.Single
+    private val quantities = row()
     private val list = column()
     private val scroll = ScrollView(context).apply { addView(list) }
     private val drawer = column().apply {
         background = hudBackground(PanelColor)
         setPadding(dp(4), dp(3), dp(4), dp(3))
         addView(tabs, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        addView(quantities, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(scroll, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
     }
     private val aim = row().apply {
@@ -218,6 +221,17 @@ internal class TouchHud(
         } else {
             DockMode.BottomRight
         }
+        for (choice in BuildQuantity.entries) {
+            val control = text().apply {
+                gravity = Gravity.CENTER
+                isFocusable = true
+                setOnClickListener {
+                    quantity = choice
+                    render()
+                }
+            }
+            quantities.addView(control, LinearLayout.LayoutParams(0, dp(44), 1f))
+        }
         installDockDrag()
         visibility = GONE
         isMotionEventSplittingEnabled = false
@@ -259,6 +273,7 @@ internal class TouchHud(
                 tooltipText = contentDescription
                 show(index < tabCount)
                 setOnClickListener {
+                    quantity = BuildQuantity.Single
                     activeTab = index
                     command("tab", "tab" to index)
                     render()
@@ -875,6 +890,28 @@ internal class TouchHud(
 
     private fun renderPanel(panel: Panel) {
         tabs.show(panel == Panel.Build)
+        val count = state.optInt("batchCount")
+        val showQuantity = panel == Panel.Build && count > 0 &&
+            state.optJSONArray("items").objects().any { it.optInt("tab") == activeTab && it.optBoolean("multiple") }
+        quantities.show(showQuantity)
+        if (!showQuantity || (quantity == BuildQuantity.Batch && count <= 1)) {
+            quantity = BuildQuantity.Single
+        }
+        if (showQuantity) {
+            for (choice in BuildQuantity.entries) {
+                val control = quantities.getChildAt(choice.ordinal) as TextView
+                val amount = if (choice == BuildQuantity.Single) 1 else count
+                val endless = choice == BuildQuantity.Endless
+                control.show(choice != BuildQuantity.Batch || count > 1)
+                control.text = if (endless) "∞" else "×$amount"
+                control.contentDescription = if (endless) hudContext.getString(R.string.hud_endless)
+                    else hudContext.getString(R.string.hud_quantity, amount)
+                control.tooltipText = control.contentDescription
+                control.isSelected = choice == quantity
+                control.setTextColor(TextColor)
+                control.background = hudBackground(if (control.isSelected) ActiveColor else PanelColor)
+            }
+        }
         val jsonTabs = state.optJSONArray("tabs")
         val lit = flashLit()
         if (panel == Panel.Build) {
@@ -981,11 +1018,22 @@ internal class TouchHud(
                 hold -> hudContext.getString(R.string.hud_held)
                 else -> money(item.optInt("cost"))
             }
-            Row(id, item.optString("name", id), status + if (count > 0) "  ×$count" else "",
+            val mode = quantity
+            val repeating = item.optBoolean("endless")
+            val enabled = item.optBoolean("enabled") || ready || busy || hold || count > 0
+            val detail = status + (if (count > 0) "  ×$count" else "") + (if (repeating) "  ∞" else "")
+            val single = mode == BuildQuantity.Single
+            val canTap = if (single) enabled else item.optBoolean("multiple") &&
+                mode.available(item.optBoolean("enabled"), hold, item.optBoolean("atLimit"), repeating)
+            val canHold = enabled && (single || busy || hold || ready || count > 0)
+            Row(id, item.optString("name", id), detail,
                 picture = id, progress = if (busy || hold) progress(item) else null,
-                enabled = item.optBoolean("enabled") || ready || busy || hold || count > 0,
-                tap = { command("cameo", "id" to id) },
-                hold = { command("cameo", "id" to id, "right" to true) },
+                enabled = canTap || canHold,
+                tap = if (!canTap) null else ({
+                    command("cameo", "id" to id, "batch" to (mode == BuildQuantity.Batch),
+                        "endless" to (mode == BuildQuantity.Endless))
+                }),
+                hold = if (!canHold) null else ({ command("cameo", "id" to id, "right" to true) }),
                 ready = ready)
         }
 
@@ -1154,6 +1202,7 @@ internal class TouchHud(
         compactOtherDrawers = false
         flashing = false
         camera.release()
+        quantity = BuildQuantity.Single
         panel = null
         activeTab = 0
         tabCount = 4
@@ -1211,6 +1260,7 @@ internal class TouchHud(
         contentDescription = hudContext.getString(label)
         tooltipText = contentDescription
         setOnClickListener {
+            quantity = BuildQuantity.Single
             panel = if (panel == destination) null else destination
             render()
         }
@@ -1378,9 +1428,10 @@ internal class HudRow(context: Context) : LinearLayout(context) {
         }
         bar.visibility = if (row.progress == null) GONE else VISIBLE
         bar.progress = row.progress ?: 0
-        isEnabled = row.enabled && row.tap != null
+        isEnabled = row.enabled && (row.tap != null || row.hold != null)
+        isClickable = row.tap != null
         isLongClickable = row.hold != null
-        alpha = if (isEnabled) 1f else 0.55f
+        alpha = if (isEnabled && isClickable) 1f else 0.55f
         contentDescription = if (row.detail.isBlank()) row.title else row.title + ", " + row.detail
     }
 

@@ -49,4 +49,6 @@
     <string name="hud_send">傳送</string>
     <string name="hud_camera">移動視野</string>
     <string name="hud_money">$%1$,d</string>
+    <string name="hud_quantity">生產 %1$d 個</string>
+    <string name="hud_endless">開啟或關閉連續生產</string>
 </resources>

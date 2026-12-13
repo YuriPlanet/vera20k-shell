@@ -49,4 +49,6 @@
     <string name="hud_send">Send</string>
     <string name="hud_camera">Pan camera</string>
     <string name="hud_money">$%1$,d</string>
+    <string name="hud_quantity">Build %1$d</string>
+    <string name="hud_endless">Toggle endless production</string>
 </resources>

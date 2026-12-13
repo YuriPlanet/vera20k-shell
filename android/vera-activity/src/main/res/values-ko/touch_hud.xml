@@ -49,4 +49,6 @@
     <string name="hud_send">보내기</string>
     <string name="hud_camera">카메라 이동</string>
     <string name="hud_money">$%1$,d</string>
+    <string name="hud_quantity">%1$d개 생산</string>
+    <string name="hud_endless">무한 생산 전환</string>
 </resources>

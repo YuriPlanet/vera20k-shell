@@ -49,4 +49,6 @@
     <string name="hud_send">Enviar</string>
     <string name="hud_camera">Mover cámara</string>
     <string name="hud_money">$%1$,d</string>
+    <string name="hud_quantity">Producir %1$d</string>
+    <string name="hud_endless">Activar o desactivar producción continua</string>
 </resources>

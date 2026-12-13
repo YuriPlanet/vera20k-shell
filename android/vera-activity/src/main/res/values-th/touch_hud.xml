@@ -49,4 +49,6 @@
     <string name="hud_send">ส่ง</string>
     <string name="hud_camera">เลื่อนกล้อง</string>
     <string name="hud_money">$%1$,d</string>
+    <string name="hud_quantity">สร้าง %1$d หน่วย</string>
+    <string name="hud_endless">เปิดหรือปิดการผลิตต่อเนื่อง</string>
 </resources>
