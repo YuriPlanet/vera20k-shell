@@ -688,7 +688,10 @@ internal class TouchHud(
             tabCount = nextTabs
             compactOtherDrawers = nextCompact
             if (tabsChanged) {
-                if (activeTab >= tabCount) activeTab = 3
+                if (activeTab >= tabCount) {
+                    activeTab = 3
+                    quantity = BuildQuantity.Single
+                }
                 for (index in 0 until tabs.childCount) {
                     tabs.getChildAt(index).show(index < tabCount)
                 }
@@ -1025,7 +1028,7 @@ internal class TouchHud(
             val single = mode == BuildQuantity.Single
             val canTap = if (single) enabled else item.optBoolean("multiple") &&
                 mode.available(item.optBoolean("enabled"), hold, item.optBoolean("atLimit"), repeating)
-            val canHold = enabled && (single || busy || hold || ready || count > 0)
+            val canHold = mode.canHold(canTap, busy || hold || ready || count > 0)
             Row(id, item.optString("name", id), detail,
                 picture = id, progress = if (busy || hold) progress(item) else null,
                 enabled = canTap || canHold,

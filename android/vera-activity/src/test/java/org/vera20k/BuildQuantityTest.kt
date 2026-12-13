@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BuildQuantityTest {
+    @Test fun aLongPressCannotBecomeAnotherOrderWhileTheQueueIsPending() {
+        for (mode in BuildQuantity.entries) {
+            val tappable = mode.available(true, false, false, false)
+            assertTrue(mode.canHold(tappable, hasOrder = false))
+            assertTrue(mode.canHold(canTap = false, hasOrder = true))
+            assertFalse(mode.canHold(canTap = false, hasOrder = false))
+        }
+    }
+
     @Test fun batchCannotResumeOrExceedTheLimit() {
         assertTrue(BuildQuantity.Batch.available(true, false, false, false))
         assertFalse(BuildQuantity.Batch.available(true, true, false, false))
