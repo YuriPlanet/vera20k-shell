@@ -16,7 +16,7 @@ import android.os.Process
 class MapPictureService : Service() {
     private companion object {
         init {
-            System.loadLibrary("vera20k_mappic")
+            System.loadLibrary(BuildConfig.MAP_PICTURE_LIBRARY)
         }
     }
 

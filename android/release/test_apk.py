@@ -28,6 +28,20 @@ def make_elf64_so(*, machine=183, align=16384, vaddr=0x4000, offset=0x4000):
     return bytes(header) + phdr
 
 
+def with_preview_symbol(*, defined=True):
+    elf = bytearray(make_elf64_so())
+    strings = b"\0" + apk.PREVIEW_ENTRY + b"\0"
+    symbol = struct.pack("<IBBHQQ", 1, 0x12, 0, 1 if defined else 0, 0, 1)
+    start = len(elf)
+    elf.extend(strings + symbol)
+    struct.pack_into("<Q", elf, 40, len(elf))
+    struct.pack_into("<HH", elf, 58, 64, 3)
+    elf.extend(bytes(64))
+    elf.extend(struct.pack("<IIQQQQIIQQ", 0, 3, 0, 0, start, len(strings), 0, 0, 1, 0))
+    elf.extend(struct.pack("<IIQQQQIIQQ", 0, 11, 0, 0, start + len(strings), len(symbol), 1, 0, 8, 24))
+    return bytes(elf)
+
+
 def make_zip_with_so(payload, *, compress_type=zipfile.ZIP_STORED):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as archive:
@@ -76,6 +90,26 @@ class AndroidReleaseTests(unittest.TestCase):
             with self.subTest(**kwargs), make_zip_with_so(make_elf64_so(**kwargs)) as archive:
                 with self.assertRaisesRegex(ValueError, "16 KB LOAD alignment"):
                     apk.check_native_library(archive, archive.infolist()[0])
+
+    def test_preview_must_be_exported_once_with_no_stale_helper(self):
+        def check(game, helper=None):
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w") as archive:
+                archive.writestr(apk.GAME, game)
+                if helper is not None:
+                    archive.writestr(apk.LEGACY_PREVIEW, helper)
+            with zipfile.ZipFile(buf) as archive:
+                apk.check_libraries(archive)
+
+        shared, old = with_preview_symbol(), with_preview_symbol(defined=False)
+        check(shared)
+        check(old, shared)
+        with self.assertRaisesRegex(ValueError, "already provides"):
+            check(shared, shared)
+        with self.assertRaisesRegex(ValueError, "Missing HD"):
+            check(old)
+        with self.assertRaisesRegex(ValueError, "Missing HD"):
+            check(old, old)
 
     def test_sign_rejects_empty_credentials_and_decodes_wrapped_base64(self):
         with tempfile.TemporaryDirectory() as tmp:

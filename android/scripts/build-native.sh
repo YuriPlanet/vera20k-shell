@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Build the engine's two Android libraries into vera-activity's jniLibs:
-# libvera20k_android.so (the game) and libvera20k_mappic.so (the map-picture
-# helper). Cargo runs in the engine checkout; only the output lands here.
+# Build the game and HD preview entry points into libvera20k_android.so.
+# Cargo runs in the engine checkout. Only the output lands in jniLibs.
 #
 #   android/scripts/build-native.sh [--profile shipping|fast|dev] [--abi arm64-v8a|x86_64]...
 #
@@ -45,7 +44,9 @@ cd "$engine"
 # ${a[@]+...}: an empty array is "unbound" to bash 3.2's set -u (macOS).
 cargo ndk "${targets[@]}" --platform 26 -o "$out" build \
   --locked --profile "$profile" -p vera20k-android ${features[@]+"${features[@]}"}
-# The map-picture helper in a run of its own: built beside the game's library
-# it would get that library's Wasm engine and fonts.
-cargo ndk "${targets[@]}" --platform 26 -o "$out" build \
-  --locked --profile "$profile" -p vera20k-mappic
+# Published tags before the shared entry point still need their helper.
+# Keep this in sync with vera-activity/build.gradle.kts.
+if [[ ! -f android/lib_main/src/map_picture.rs ]]; then
+  cargo ndk "${targets[@]}" --platform 26 -o "$out" build \
+    --locked --profile "$profile" -p vera20k-mappic
+fi

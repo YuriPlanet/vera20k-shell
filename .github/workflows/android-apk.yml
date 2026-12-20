@@ -152,8 +152,8 @@ jobs:
           build_tools="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION"
           "$build_tools/apksigner" verify "$apk"
           "$build_tools/zipalign" -c -P 16 4 "$apk"
-          unzip -tq "$apk" lib/arm64-v8a/libvera20k_android.so \
-            lib/arm64-v8a/libvera20k_mappic.so
+          unzip -tq "$apk" 'lib/arm64-v8a/*.so'
+          python3 android/release/apk.py check-libraries "$apk"
           mv "$apk" vera20k-android-arm64-debug.apk
 
       - name: Upload test APK
