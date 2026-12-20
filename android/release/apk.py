@@ -13,10 +13,9 @@ import zipfile
 
 
 CERTIFICATE = Path(__file__).with_name("certificate.sha256")
-LIBRARIES = (
-    "lib/arm64-v8a/libvera20k_android.so",
-    "lib/arm64-v8a/libvera20k_mappic.so",
-)
+GAME = "lib/arm64-v8a/libvera20k_android.so"
+LEGACY_PREVIEW = "lib/arm64-v8a/libvera20k_mappic.so"
+PREVIEW_ENTRY = b"Java_org_vera20k_MapPictureService_nativeRun"
 
 
 def version_code(stamp):
@@ -52,6 +51,53 @@ def check_native_library(archive, library):
             raise ValueError(f"Native library lacks 16 KB LOAD alignment: {library.filename}")
 
 
+def exports_preview(archive, library):
+    """Look for a defined JNI function in the stripped library's dynamic symbols."""
+    with archive.open(library) as stream:
+        header = stream.read(64)
+        offset, = struct.unpack_from("<Q", header, 40)
+        size, count = struct.unpack_from("<HH", header, 58)
+        if size != 64 or offset + count * size > library.file_size:
+            raise ValueError(f"Invalid ELF section headers: {library.filename}")
+        stream.seek(offset)
+        sections = list(struct.iter_unpack("<IIQQQQIIQQ", stream.read(size * count)))
+
+        def section_data(section):
+            start, length = section[4:6]
+            if start + length > library.file_size:
+                raise ValueError(f"Invalid ELF section: {library.filename}")
+            stream.seek(start)
+            return stream.read(length)
+
+        for section in sections:
+            if section[1] != 11:  # SHT_DYNSYM
+                continue
+            if section[6] >= count or section[9] != 24 or section[5] % 24:
+                raise ValueError(f"Invalid dynamic symbols: {library.filename}")
+            strings = section_data(sections[section[6]])
+            for name, info, other, index, _, _ in struct.iter_unpack("<IBBHQQ", section_data(section)):
+                # Global or weak function, visible and defined in this library.
+                if (info in (0x12, 0x22) and other & 3 in (0, 3) and index
+                        and strings.startswith(PREVIEW_ENTRY + b"\0", name)):
+                    return True
+    return False
+
+
+def check_libraries(archive):
+    libraries = [e for e in archive.infolist()
+                 if e.filename.startswith("lib/") and e.filename.endswith(".so")]
+    names = [e.filename for e in libraries]
+    if names.count(GAME) != 1 or names.count(LEGACY_PREVIEW) > 1:
+        raise ValueError("Expected one game library and at most one legacy preview library")
+    for entry in libraries:
+        check_native_library(archive, entry)
+    if exports_preview(archive, archive.getinfo(GAME)):
+        if LEGACY_PREVIEW in names:
+            raise ValueError("Shared game library already provides the HD preview")
+    elif LEGACY_PREVIEW not in names or not exports_preview(archive, archive.getinfo(LEGACY_PREVIEW)):
+        raise ValueError("Missing HD map preview JNI entry")
+
+
 def check_package(tools, apk, version, code, unsigned=False):
     if not apk.is_file() or apk.is_symlink():
         raise ValueError(f"Expected a regular APK: {apk}")
@@ -65,13 +111,7 @@ def check_package(tools, apk, version, code, unsigned=False):
         raise ValueError("Expected a non-debuggable ARM64 APK supporting API 26")
     subprocess.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
     with zipfile.ZipFile(apk) as archive:
-        names = archive.namelist()
-        for library in LIBRARIES:
-            if names.count(library) != 1:
-                raise ValueError(f"Expected exactly one {library}")
-        for entry in archive.infolist():
-            if entry.filename.startswith("lib/") and entry.filename.endswith(".so"):
-                check_native_library(archive, entry)
+        check_libraries(archive)
     if unsigned:
         # The Android verifier distinguishes a missing signature from a broken
         # one. A signing block alone can also contain non-signature metadata.
@@ -123,6 +163,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("version-code").add_argument("stamp")
+    commands.add_parser("check-libraries").add_argument("apk", type=Path)
     for command in ("check-unsigned", "sign", "verify"):
         sub = commands.add_parser(command)
         sub.add_argument("apk", type=Path)
@@ -134,6 +175,10 @@ def main():
     try:
         if args.command == "version-code":
             print(version_code(args.stamp))
+            return
+        if args.command == "check-libraries":
+            with zipfile.ZipFile(args.apk) as archive:
+                check_libraries(archive)
             return
         tools = Path(os.environ["ANDROID_HOME"]) / "build-tools/36.1.0"
         if args.command == "sign":

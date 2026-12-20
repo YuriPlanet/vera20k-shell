@@ -1,5 +1,5 @@
 // The stand-alone engine APK: a thin application over :vera-activity, which
-// holds the activity, the resources and the native libraries. This module owns
+// holds the activity, the resources and the native library. This module owns
 // what only an installable app has: the application id and version, the
 // launcher-icon aliases, signing and the ABI list.
 plugins {
@@ -48,7 +48,7 @@ android {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }
 
-        // The stand-alone APK is one process: the game activity runs in the
+        // The stand-alone game activity runs in the
         // application's own process (its name is the application id). A launcher
         // that embeds :vera-activity sets ":game" here instead.
         manifestPlaceholders["veraGameProcess"] = "org.vera20k"

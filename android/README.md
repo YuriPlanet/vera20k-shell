@@ -8,9 +8,9 @@ describe how the port works; this file covers building and releasing the app.
 
 | Path | What it is |
 |---|---|
-| `vera-activity/` | The Kotlin runtime as a library module (`com.android.library`, namespace `org.vera20k`): `VeraActivity`, the touch HUD, the helpers and their JVM tests, the resources, the manifest entries with `android:process="${veraGameProcess}"`, and `src/main/jniLibs/`, where the engine's two native libraries land (generated, git-ignored). It also packages the engine's `data/Maps` and `data/Terrain`. |
+| `vera-activity/` | The Kotlin runtime as a library module (`com.android.library`, namespace `org.vera20k`): `VeraActivity`, the touch HUD, the helpers and their JVM tests, the resources, the manifest entries with `android:process="${veraGameProcess}"`, and `src/main/jniLibs/`, where the engine's shared native library lands (generated, git-ignored). It also packages the engine's `data/Maps` and `data/Terrain`. |
 | `app/` | The installable application over `:vera-activity`: `applicationId` `org.vera20k`, the version, the launcher-icon activity aliases, signing, the ABI list, and `src/release/assets/NOTICE-Android`. |
-| `scripts/build-native.sh` | Builds `libvera20k_android.so` and `libvera20k_mappic.so` with cargo-ndk in the engine checkout, into `vera-activity/src/main/jniLibs`. |
+| `scripts/build-native.sh` | Builds `libvera20k_android.so` with cargo-ndk in the engine checkout, into `vera-activity/src/main/jniLibs`. |
 | `release/` | The release signer and verifier (`apk.py`, the official certificate's SHA-256 in `certificate.sha256`, its test), the cargo-about notices configuration, and the APK's README template. |
 | `tools/` | Launcher-icon generator and on-device regression scripts. |
 
@@ -21,6 +21,12 @@ reads the version from its `Cargo.toml` and the bundled map and terrain from its
 `data/`.
 
 ## Building
+
+The game, launcher commands and HD map preview service all load
+`libvera20k_android.so`. The service keeps its own `:mappic` process. The
+build script and Gradle select the separate helper only for older engine
+tags without `android/lib_main/src/map_picture.rs`. The package check
+verifies the preview JNI export and rejects a redundant helper library.
 
 Prerequisites: `platforms;android-36`, `build-tools;36.1.0`,
 `ndk;28.2.13676358`, `cargo-ndk`, the `aarch64-linux-android` Rust target, and a
@@ -38,7 +44,7 @@ keytool -genkeypair -keystore android/.android/debug.keystore \
   -keyalg RSA -keysize 2048 -validity 10000 \
   -dname "CN=Android Debug,O=Android,C=US"
 
-# 1. The engine's native libraries. shipping is the release recipe (symbols
+# 1. The engine's shared library. shipping is the release recipe (symbols
 #    stripped, dev overlays off); use --profile fast for iteration.
 android/scripts/build-native.sh --profile shipping
 

@@ -1,5 +1,5 @@
 // The engine's activity as a library: VeraActivity, the touch HUD, the helpers,
-// the resources, and the Rust libraries cargo-ndk drops into src/main/jniLibs.
+// the resources, and the Rust library cargo-ndk puts in src/main/jniLibs.
 // `:app` is the stand-alone engine APK built on it; a launcher that wants to run
 // matches embeds this module the same way and sets `veraGameProcess` (see the
 // manifest) to run them in a process of their own.
@@ -31,6 +31,11 @@ dependencies {
     implementation("androidx.credentials:credentials:1.5.0")
 }
 
+// Older engine tags have a separate map-picture library. Keep their loader
+// working when packaging a previously published release.
+val veraEngineDir = gradle.extra["veraEngineDir"] as File
+val sharedPreview = veraEngineDir.resolve("android/lib_main/src/map_picture.rs").isFile
+
 android {
     namespace = "org.vera20k"
     compileSdk = 36
@@ -42,7 +47,11 @@ android {
     // r27 and older need -Wl,-z,max-page-size=16384 instead (see P9).
     ndkVersion = "28.2.13676358"
 
+    buildFeatures.buildConfig = true
+
     defaultConfig {
+        val library = if (sharedPreview) "vera20k_android" else "vera20k_mappic"
+        buildConfigField("String", "MAP_PICTURE_LIBRARY", "\"$library\"")
         // cpal 0.17's Android backend is AAudio, which needs API 26.
         minSdk = 26
         // Applied to every app that embeds this module and shrinks its release build (see the file).
@@ -54,13 +63,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // cargo-ndk writes libvera20k_android.so and libvera20k_mappic.so here; the
-    // directory is generated and git-ignored. Every application that embeds this
-    // library packages them.
+    // A previous build of an older tag may have left a helper in jniLibs.
+    if (sharedPreview) {
+        packaging.jniLibs.excludes.add("**/libvera20k_mappic.so")
+    }
     sourceSets.getByName("main").jniLibs.srcDir("src/main/jniLibs")
     // The packaged map and terrain live in the engine checkout's data/. The Gradle
     // settings name the checkout: gradle.extra["veraEngineDir"], a File.
-    val veraEngineDir = gradle.extra["veraEngineDir"] as File
     sourceSets.getByName("main").assets.srcDirs(
         veraEngineDir.resolve("data/Maps"),
         veraEngineDir.resolve("data/Terrain"),

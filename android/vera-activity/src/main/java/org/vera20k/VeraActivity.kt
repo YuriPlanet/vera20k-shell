@@ -79,7 +79,7 @@ class VeraActivity : GameActivity() {
      * Starts the map-picture helper, [MapPictureService] in the `:mappic`
      * process, which draws the request the menus wrote. Called from Rust
      * through `util::mappic`'s hook. Android cannot re-execute the game binary
-     * for a hidden map-picture run, so the helper loads a library of its own.
+     * for a hidden map-picture run, so the service loads it in another process.
      * A service, not an activity: an activity would pause this one, and the
      * game would freeze for the picture's few seconds.
      */

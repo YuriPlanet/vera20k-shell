@@ -39,7 +39,7 @@
              everything winit handles, so a rotation or split-screen resize
              reaches Rust as a resize instead of destroying the activity.
              `veraGameProcess` is the application's own process in the stand-alone
-             engine APK (single process) and `:game` in a launcher that embeds
+             engine APK and `:game` in a launcher that embeds
              this module, so a match runs apart from the launcher's UI. -->
         <activity
             android:name="org.vera20k.VeraActivity"
@@ -52,9 +52,8 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode|fontScale|locale|layoutDirection">
         </activity>
 
-        <!-- The map-picture helper: its own process (`:mappic`), its own
-             library without the app's shell (`libvera20k_mappic.so`). A service
-             rather than an activity, so starting it never pauses the game. -->
+        <!-- Share the native library. Isolate the preview in a service process
+             so rendering and exiting after one picture leave the game running. -->
         <service
             android:name="org.vera20k.MapPictureService"
             android:exported="false"
