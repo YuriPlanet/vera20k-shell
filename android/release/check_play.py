@@ -43,6 +43,18 @@ def check_manifest(xml, version, code):
         raise ValueError("Expected both launcher aliases and the original default")
 
 
+def check_config(config):
+    optimizations = config.get("optimizations", {})
+    libs = optimizations.get("uncompressNativeLibraries", {})
+    if not libs.get("enabled") or libs.get("alignment") != "PAGE_ALIGNMENT_16K":
+        raise ValueError("Play must generate uncompressed, 16 KB aligned native libraries")
+    # The player picks the game's language in the game, so every install needs
+    # all HUD translations. Bundletool splits languages unless told not to.
+    splits = optimizations.get("splitsConfig", {}).get("splitDimension", [])
+    if not any(split.get("value") == "LANGUAGE" and split.get("negate") for split in splits):
+        raise ValueError("Play must install every language, not only the phone's")
+
+
 def payload(archive, prefix):
     """Compare uncompressed bytes. AGP puts the baseline profile outside the bundle's assets."""
     files = {}
@@ -108,10 +120,7 @@ def main():
         subprocess.run([*tool, "validate", bundle], check=True, stdout=subprocess.DEVNULL)
         manifest = subprocess.check_output([*tool, "dump", "manifest", bundle])
         check_manifest(manifest, args.version, args.version_code)
-        config = json.loads(subprocess.check_output([*tool, "dump", "config", bundle]))
-        libs = config.get("optimizations", {}).get("uncompressNativeLibraries", {})
-        if not libs.get("enabled") or libs.get("alignment") != "PAGE_ALIGNMENT_16K":
-            raise ValueError("Play must generate uncompressed, 16 KB aligned native libraries")
+        check_config(json.loads(subprocess.check_output([*tool, "dump", "config", bundle])))
         check_payload(args.bundle, args.apk)
         check_import_bridge(args.bundle, args.nm)
     except (OSError, ValueError, ET.ParseError, zipfile.BadZipFile, subprocess.CalledProcessError) as error:

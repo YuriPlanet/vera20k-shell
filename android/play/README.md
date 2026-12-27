@@ -53,8 +53,12 @@ python3 android/release/check_play.py "$bundle" --apk "$apk" --nm "$LLVM_NM" --b
 
 The check compares the native libraries, map, terrain and release notices byte
 for byte with the direct APK. It checks the import bridge, package, version, launcher
-aliases and 16 KB page configuration. Use [bundletool](https://developer.android.com/tools/bundletool)
+aliases, 16 KB page configuration and that installs keep every language. Use [bundletool](https://developer.android.com/tools/bundletool)
 and an internal Play test to verify the split APKs on a physical device.
+
+To check a bundle from GitHub Actions instead, download `android-play-unsigned`
+and `android-unsigned` from the same run. Run the last command on that pair with
+the version and versionCode in the bundle's file name.
 
 ## Before the first test release
 
@@ -63,7 +67,8 @@ and an internal Play test to verify the split APKs on a physical device.
   graphic and phone screenshots with cleared content. See the [Play asset
   requirements](https://support.google.com/googleplay/android-developer/answer/9866151).
 - Arrange a lawful way for [reviewers to exercise the app](https://support.google.com/googleplay/android-developer/answer/9859455).
-  Test on a clean phone using the store import steps above. Confirm the
+  Test on a clean phone using the import steps in the
+  [full description](en-US/full_description.txt). Confirm the
   reviewer can actually reach a skirmish. Do not send retail files or assume
   reviewers already own the game.
 - Audit [Accounts and privacy](https://vera20k.org/help/privacy) and link the
@@ -77,7 +82,8 @@ and an internal Play test to verify the split APKs on a physical device.
   Complete the rating, audience, ads and app access declarations.
 - Test a clean Play install, folder and ZIP import, skirmish, save and reload,
   and a Play-delivered update over an older signed APK with each icon preference.
-  Check files, settings, saves and replays after the update. Test both a longer
+  Check files, settings, saves and replays after the update. Pick a game language
+  other than the phone's and check the touch controls follow it. Test both a longer
   online game and reconnect. Record results for the actual candidate.
 - For a new personal account, [closed testing](https://support.google.com/googleplay/android-developer/answer/14151465)
   requires at least 12 testers continuously opted in for 14 days before applying

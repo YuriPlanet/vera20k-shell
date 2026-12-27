@@ -50,6 +50,18 @@ class PlayTests(unittest.TestCase):
             with self.subTest(old=old), self.assertRaises(ValueError):
                 check(MANIFEST.replace(old, new))
 
+    def test_installs_need_16kb_pages_and_every_language(self):
+        def config(alignment="PAGE_ALIGNMENT_16K", **language):
+            return {"optimizations": {
+                "splitsConfig": {"splitDimension": [{"value": "ABI"}, {"value": "LANGUAGE", **language}]},
+                "uncompressNativeLibraries": {"enabled": True, "alignment": alignment},
+            }}
+
+        check_play.check_config(config(negate=True))
+        for wrong in (config(), config("PAGE_ALIGNMENT_4K", negate=True), {}):
+            with self.subTest(config=wrong), self.assertRaises(ValueError):
+                check_play.check_config(wrong)
+
     def test_import_needs_the_exact_export_in_the_packaged_engine(self):
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "play.aab"

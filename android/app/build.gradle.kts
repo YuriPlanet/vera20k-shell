@@ -78,6 +78,14 @@ android {
         }
     }
 
+    // The touch HUD follows the game's language, which can differ from the
+    // phone's. Google Play would otherwise install only the phone's languages.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     // Both distributions carry the same licenses and source revisions.
     sourceSets.getByName("play").assets.srcDir("src/release/assets")
 
