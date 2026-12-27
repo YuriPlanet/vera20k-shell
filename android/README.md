@@ -13,7 +13,8 @@ store listing drafts, signing decisions and device checks.
 | `vera-activity/` | The Kotlin runtime as a library module (`com.android.library`, namespace `org.vera20k`): `VeraActivity`, the touch HUD, the helpers and their JVM tests, the resources, the manifest entries with `android:process="${veraGameProcess}"`, and `src/main/jniLibs/`, where the engine's shared native library lands (generated, git-ignored). It also packages the engine's `data/Maps` and `data/Terrain`. |
 | `app/` | The installable application over `:vera-activity`: `applicationId` `org.vera20k`, the version, the launcher-icon activity aliases, signing, the ABI list, and `src/release/assets/NOTICE-Android`. |
 | `scripts/build-native.sh` | Builds `libvera20k_android.so` with cargo-ndk in the engine checkout, into `vera-activity/src/main/jniLibs`. |
-| `release/` | The release signer and verifier (`apk.py`, the official certificate's SHA-256 in `certificate.sha256`, its test), the cargo-about notices configuration, and the APK's README template. |
+| `release/` | The release signer and verifier (`apk.py`, the official certificate's SHA-256 in `certificate.sha256`), the Play bundle check (`check_play.py`), their tests, the cargo-about notices configuration, and the APK's README template. |
+| `play/` | Google Play preparation and the English store listing drafts. |
 | `tools/` | Launcher-icon generator and on-device regression scripts. |
 
 The engine checkout is found the same way everywhere: `-PveraEngineDir` (Gradle
@@ -87,6 +88,10 @@ builds they package. A stable tag gives a **draft**: install it over an older
 official build on an ARM64 device (fresh install, game-file import, a match, an
 update that keeps imported files and a save), then publish it with
 `gh release edit <tag> -R YuriPlanet/vera20k-shell --draft=false --latest`.
+
+Add `-f include_play=true` to also build an unsigned Google Play bundle with the
+same version and versionCode. It stays a workflow artifact, `android-play-unsigned`,
+and never reaches the release page. The APK is still signed and released as above.
 
 `android-apk.yml` also runs daily against engine `main`, with a license check
 of the Android crate's dependencies, so a break shows up before a release.

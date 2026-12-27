@@ -69,13 +69,14 @@ def check_payload(bundle, apk):
                 raise ValueError("Expected an unsigned Play bundle")
             if "/ic_launcher_retail" in name and name.endswith(".png"):
                 raise ValueError(f"Retail launcher artwork in Play bundle: {name}")
-        # The APK verifier already checks both ARM64 ELF headers and segment
-        # alignment. A bundle can compress libraries that its APKs must store.
+        # The APK verifier already checks each library's ARM64 ELF header, segment
+        # alignment and which one provides the map preview: the game itself, or a
+        # separate helper on older engine tags. The bundle must hold the same set.
+        # It can compress libraries that its APKs must store.
         actual = payload(play, "base/")
         expected = payload(direct, "")
-        required = {GAME, "lib/arm64-v8a/libvera20k_mappic.so", "assets/README.txt"}
-        if not required.issubset(actual):
-            raise ValueError("Play bundle is missing the game, map helper or release README")
+        if not {GAME, "assets/README.txt"}.issubset(actual):
+            raise ValueError("Play bundle is missing the game or release README")
         if actual != expected:
             changed = sorted(k for k in actual.keys() | expected.keys() if actual.get(k) != expected.get(k))
             raise ValueError(f"Play libraries or assets differ from the APK: {', '.join(changed)}")

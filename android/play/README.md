@@ -33,8 +33,8 @@ predates that bridge. Keep that release paired with its original shell.
 
 ## Local verification
 
-From the repository root, build both native libraries and stage the release
-notices as in [android-apk.yml](../../.github/workflows/android-apk.yml).
+From the repository root, run `android/scripts/build-native.sh` and stage the
+release notices as in [android-apk.yml](../../.github/workflows/android-apk.yml).
 Set `VERA_ENGINE_DIR` to that same engine checkout. Use the same JDK and SDK
 as the [direct APK](../README.md#building). With `STAMP` set to the build's
 UTC stamp, `LLVM_NM` the NDK's `llvm-nm` executable and `BUNDLETOOL` the verified
@@ -51,8 +51,8 @@ python3 android/release/check_play.py "$bundle" --apk "$apk" --nm "$LLVM_NM" --b
     --version "$version" --version-code "$code"
 ```
 
-The check compares both native libraries, the map, terrain and release notices
-byte for byte with the direct APK. It checks the import bridge, package, version, launcher
+The check compares the native libraries, map, terrain and release notices byte
+for byte with the direct APK. It checks the import bridge, package, version, launcher
 aliases and 16 KB page configuration. Use [bundletool](https://developer.android.com/tools/bundletool)
 and an internal Play test to verify the split APKs on a physical device.
 

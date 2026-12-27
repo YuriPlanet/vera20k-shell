@@ -64,11 +64,17 @@ class PlayTests(unittest.TestCase):
                     check_play.check_import_bridge(bundle, "llvm-nm")
 
     def test_same_apk_payload_with_no_retail_icon_or_signature(self):
+        helper = "lib/arm64-v8a/libvera20k_mappic.so"
+        # Current engines draw map previews in the game library. Older tags
+        # ship a helper, which the bundle must neither lose nor gain.
+        self.check_payload_against_apk({}, (f"base/{helper}", b"stale helper"))
+        self.check_payload_against_apk({helper: b"map"}, (f"base/{helper}", None))
+
+    def check_payload_against_apk(self, helper, helper_change):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            files = {
+            files = helper | {
                 "lib/arm64-v8a/libvera20k_android.so": b"game",
-                "lib/arm64-v8a/libvera20k_mappic.so": b"map",
                 "assets/README.txt": b"source and licenses",
                 "assets/vera_ice.mix": b"terrain",
             }
@@ -88,12 +94,13 @@ class PlayTests(unittest.TestCase):
             check()
             for name, value in [
                 ("base/lib/arm64-v8a/libvera20k_android.so", b"other build"),
-                ("base/lib/arm64-v8a/libvera20k_mappic.so", None),
+                ("base/lib/arm64-v8a/libvera20k_android.so", None),
+                helper_change,
                 ("base/assets/README.txt", None),
                 ("base/assets/vera_ice.mix", b"different terrain"),
                 ("base/assets/ra2.mix", b"unexpected data"),
                 ("base/res/mipmap-xxhdpi-v4/ic_launcher_retail_foreground.png", b"icon"),
                 ("META-INF/UPLOAD.RSA", b"signature"),
             ]:
-                with self.subTest(name=name), self.assertRaises(ValueError):
+                with self.subTest(name=name, helper=bool(helper)), self.assertRaises(ValueError):
                     check(**{name: value})
